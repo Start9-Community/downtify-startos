@@ -1,35 +1,36 @@
 import { posix } from 'path'
 
 export const uiPort = 8000
-export const dataPath = '/data'
 export const builtinMusicPath = '/downloads'
 export const defaultSubfolder = 'Music'
 export const adminUsername = 'admin'
 
-// The usual place for a shared volume in a StartOS package, so a folder has the
-// same path here as in the other services that follow the convention.
 export const sharedVolumePath = (name: string) =>
   posix.join('/mnt/volumes', name)
 
-export const passwordOpts = {
-  charset: 'a-z,A-Z,0-9',
-  len: 22,
-} as const
-
-// A relative path with no leading slash and no `..` segments.
-export const relativePathRegex = '^(?!/)(?!(.*/)?\\.\\.(/|$)).+$'
-
-export const isRelativePath = (p: string) =>
-  new RegExp(relativePathRegex).test(p)
-
-// Sets the `admin` account's password with Downtify's own account code.
-// `reset` (what `python main.py auth-reset` runs) also recreates `admin` as an
-// admin if it was renamed or deleted and signs it out of every browser.
+// Runs in the Downtify image. Upstream's own auth-reset would leave the default password live for a moment.
 export const setPasswordScript = `
 import os
 from downtify.web.app import open_auth_store
+
+username = os.environ['ADMIN_USERNAME']
+password = os.environ['ADMIN_PASSWORD']
 store = open_auth_store()
-admin = store.reset()
-store.users.set_password(int(admin['id']), os.environ['DOWNTIFY_NEW_PASSWORD'])
-print(admin['username'])
+admin = store.users.by_username(username) or store.users.create(username, password, 'admin')
+store.users.update(int(admin['id']), role='admin')
+store.users.set_password(int(admin['id']), password)
+store.end_user_sessions(int(admin['id']))
+`
+
+// Runs in the Downtify image. Replaces upstream's default password wherever it is still live.
+export const closeDefaultLoginScript = `
+import secrets
+from downtify.web.app import open_auth_store
+
+store = open_auth_store()
+for user in store.users.list():
+    if user['default_password']:
+        store.users.set_password(int(user['id']), secrets.token_urlsafe(32))
+        store.end_user_sessions(int(user['id']))
+        print('Replaced the default password of', user['username'])
 `

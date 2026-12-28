@@ -1,59 +1,68 @@
+import { T } from '@start9labs/start-sdk'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import {
-  defaultSubfolder,
-  isRelativePath,
-  relativePathRegex,
-  sharedVolumePath,
-} from '../utils'
+import { defaultSubfolder, sharedVolumePath } from '../utils'
 
-const { InputSpec, Value } = sdk
+const { InputSpec, Value, Variants } = sdk
 
-const BUILTIN = 'builtin'
+const inputSpec = async ({ effects }: { effects: T.Effects }) => {
+  const music = await storeJson.read((s) => s.music).once()
+  const volumes = await sdk.getSharedVolumes(effects).once()
+  const writable = volumes.filter((v) => !v.readonly)
 
-export const inputSpec = InputSpec.of({
-  location: Value.dynamicSelect(async ({ effects }) => {
-    const granted = await sdk.getSharedVolumes(effects).const()
-    const values: Record<string, string> = {
-      [BUILTIN]: i18n('Built-in storage (only Downtify can see it)'),
-    }
-    for (const v of granted) {
-      values[v.id] = v.readonly
-        ? i18n(
-            'Shared volume "${name}" (read-only: give Read/write access first)',
-            { name: v.name },
-          )
-        : i18n('Shared volume "${name}"', { name: v.name })
-    }
-    return {
+  return InputSpec.of({
+    location: Value.union({
       name: i18n('Music Location'),
       description: i18n(
-        'Where Downtify saves music. To use the music in other services too, create a shared volume in System > Shared Volumes, give Downtify Read/write access to it, then choose it here. Downtify sees it at /mnt/volumes/<volume name>.',
+        'Built-in storage belongs to Downtify, and no other service can see it. A shared volume can also be used by the other services you give access to it.',
       ),
-      default: BUILTIN,
-      values,
-      disabled: granted.filter((v) => v.readonly).map((v) => v.id),
-    }
-  }),
-  subfolder: Value.text({
-    name: i18n('Folder Inside the Shared Volume'),
-    description: i18n(
-      'Downtify downloads into this folder of the shared volume, creating it if needed. Ignored for built-in storage.',
-    ),
-    required: true,
-    default: defaultSubfolder,
-    placeholder: defaultSubfolder,
-    patterns: [
-      {
-        regex: relativePathRegex,
-        description: i18n(
-          'Must be a relative path, such as Music, with no leading / and no .. segments',
-        ),
-      },
-    ],
-  }),
-})
+      default: music?.volumeId ? 'shared' : 'builtin',
+      variants: Variants.of({
+        builtin: {
+          name: i18n('Built-in storage'),
+          spec: InputSpec.of({}),
+        },
+        shared: {
+          name: i18n('Shared volume'),
+          spec: InputSpec.of({
+            volume: Value.dynamicSelect(async () => ({
+              name: i18n('Shared Volume'),
+              description: i18n(
+                'Only a volume Downtify has Read/write access to can be chosen. Create volumes and give access in System > Shared Volumes.',
+              ),
+              default:
+                writable.find((v) => v.id === music?.volumeId)?.id ?? null,
+              values: Object.fromEntries(volumes.map((v) => [v.id, v.name])),
+              disabled: volumes.length
+                ? volumes.filter((v) => v.readonly).map((v) => v.id)
+                : i18n(
+                    'Downtify has no access to a shared volume yet. Give it Read/write access in System > Shared Volumes, then run this action again.',
+                  ),
+            })),
+            subfolder: Value.text({
+              name: i18n('Folder'),
+              description: i18n(
+                'The folder on the shared volume to save music in. It is created if needed.',
+              ),
+              required: true,
+              default: music?.subfolder ?? defaultSubfolder,
+              placeholder: defaultSubfolder,
+              patterns: [
+                {
+                  regex: '(?!/)(?!(?:.*/)?\\.\\.(?:/.*)?$).+',
+                  description: i18n(
+                    'Cannot start with a slash or contain a .. folder',
+                  ),
+                },
+              ],
+            }),
+          }),
+        },
+      }),
+    }),
+  })
+}
 
 export const musicFolder = sdk.Action.withInput(
   // id
@@ -63,7 +72,7 @@ export const musicFolder = sdk.Action.withInput(
   async ({ effects }) => ({
     name: i18n('Music Folder'),
     description: i18n(
-      'Choose whether music is saved in Downtify’s built-in storage or in a StartOS shared volume that other services can use too.',
+      'Choose whether music is saved in Downtify’s built-in storage or on a StartOS shared volume that other services can use too.',
     ),
     warning: i18n(
       'Music already downloaded is not moved. Downtify restarts and lists only what is in the new location.',
@@ -76,59 +85,43 @@ export const musicFolder = sdk.Action.withInput(
   // form input specification
   inputSpec,
 
-  // pre-fill the form
-  async ({ effects }) => {
-    const music = await storeJson.read((s) => s.music).once()
-    return {
-      location: music?.volumeId ?? BUILTIN,
-      subfolder: music?.subfolder ?? defaultSubfolder,
-    }
-  },
+  // StartOS fills the form from the defaults in the input specification
+  async () => null,
 
   // the execution function
   async ({ effects, input }) => {
-    const subfolder = input.subfolder.trim().replace(/\/+$/, '')
-    if (!isRelativePath(subfolder)) {
-      throw new Error(
-        i18n(
-          'Must be a relative path, such as Music, with no leading / and no .. segments',
-        ),
-      )
-    }
-
-    if (input.location === BUILTIN) {
-      await storeJson.merge(effects, { music: { volumeId: null, subfolder } })
+    if (input.location.selection === 'builtin') {
+      await storeJson.merge(effects, { music: { volumeId: null } })
       return null
     }
 
-    const granted = await sdk.getSharedVolumes(effects).once()
-    const volume = granted.find((v) => v.id === input.location)
-    if (!volume) {
-      throw new Error(
-        i18n('Downtify no longer has access to that shared volume.'),
-      )
-    }
-    if (volume.readonly) {
+    const { volume: id, subfolder } = input.location.value
+    const volume = (await sdk.getSharedVolumes(effects).once()).find(
+      (v) => v.id === id,
+    )
+    if (!volume || volume.readonly) {
       throw new Error(
         i18n(
-          'Downtify has only Read access to the shared volume "${name}" and needs Read/write access to save music. Change its access in System > Shared Volumes.',
-          { name: volume.name },
+          'Downtify needs Read/write access to that shared volume. Change its access in System > Shared Volumes, then run this action again.',
         ),
       )
     }
-
-    await storeJson.merge(effects, {
-      music: { volumeId: volume.id, subfolder },
-    })
+    await storeJson.merge(effects, { music: { volumeId: id, subfolder } })
 
     return {
       version: '1',
       title: i18n('Music Folder Saved'),
       message: i18n(
-        'Downtify now saves music to ${path}. To use it in another service, such as a media server or file manager, give that service access to the same shared volume in System > Shared Volumes. A service that asks for the full path, such as Jellyfin, uses this same one.',
-        { path: `${sharedVolumePath(volume.name)}/${subfolder}` },
+        'New music is saved to the folder below. To play it in another service, such as Jellyfin or Navidrome, give that service access to the same shared volume.',
       ),
-      result: null,
+      result: {
+        type: 'single',
+        value: `${sharedVolumePath(volume.name)}/${subfolder}`,
+        masked: false,
+        copyable: true,
+        qr: false,
+        launchable: false,
+      },
     }
   },
 )
