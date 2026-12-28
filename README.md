@@ -42,7 +42,7 @@ The package runs the upstream multi-architecture image, pinned by digest. At eac
 
 | Subcontainer         | Purpose                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------ |
-| `downtify-sub`       | The service. The one to `attach` to                                                  |
+| `downtify-sub`       | The service, and the `close-default-login` oneshot before it. The one to `attach` to |
 | `set-admin-password` | Temporary, only while that action runs                                               |
 
 **Downtify updates its own yt-dlp.** Once a day, and sooner when YouTube downloads keep failing, it can download a newer yt-dlp from PyPI into `/data/yt-dlp`, check it against PyPI's checksum, test it, and restart itself inside the container to use it. A repair can also fetch a nightly yt-dlp and a newer Deno (`/data/deno`). This is upstream's default and is switched off in Downtify, on the yt-dlp card under **Settings → Audio sources**. So the yt-dlp in use can be newer than the image's.
@@ -112,7 +112,8 @@ Upstream's default sign-in, `admin` / `downtify`, is never usable.
 
 1. Install raises the critical **Set Admin Password** task, and Downtify cannot start before it is done.
 2. Install also raises the **Music Folder** task, which can be skipped to keep music in built-in storage.
-3. If the account database is ever lost, Downtify creates a new `admin` account with a random password nobody knows, also when Downtify restarts itself. Its sign-in page may still suggest upstream's default, which does not work. Run **Set Admin Password** to sign in.
+3. On every start, before Downtify runs, the `close-default-login` oneshot replaces upstream's default password with a random one if an account still has it, such as after an update or a restore. Passwords set by users are left alone.
+4. If the account database is ever lost, Downtify creates a new `admin` account with a random password nobody knows, also when Downtify restarts itself. Its sign-in page may still suggest upstream's default, which does not work. Run **Set Admin Password** to sign in.
 
 ## Actions
 

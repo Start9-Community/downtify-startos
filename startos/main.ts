@@ -4,6 +4,7 @@ import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   builtinMusicPath,
+  closeDefaultLoginScript,
   sharedVolumePath,
   startCommand,
   uiPort,
@@ -128,6 +129,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
           }
         : null,
     )
+    .addOneshot('close-default-login', {
+      subcontainer,
+      exec: { command: ['python', '-c', closeDefaultLoginScript] },
+      requires: sharedFolder ? ['music-folder'] : [],
+    })
     .addDaemon('primary', {
       subcontainer,
       exec: {
@@ -155,6 +161,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           ),
       },
-      requires: sharedFolder ? ['music-folder'] : [],
+      requires: ['close-default-login'],
     })
 })
