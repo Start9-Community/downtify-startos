@@ -32,7 +32,7 @@ const dict = {
   'New music is saved to the folder below. To play it in another service, such as Jellyfin or Navidrome, give that service access to the same shared volume.': 28,
   'Set Admin Password': 29,
   'Create a new random password for the Downtify account named admin and show it once. If that account was renamed or deleted, it is created again.': 30,
-  'This replaces the admin password and signs the admin out of every browser. Paired apps stay paired.': 31,
+  'This replaces the admin password and signs the admin out of every browser. Downtify restarts if it is running. Paired apps stay paired.': 31,
   'Admin Password Set': 32,
   'Sign in to Downtify with these. Save the password now: it is not shown again. To change it later, open Settings > General in Downtify.': 33,
   Username: 34,

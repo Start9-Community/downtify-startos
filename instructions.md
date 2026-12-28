@@ -80,7 +80,7 @@ Apps made for Subsonic servers, such as Symfonium or Feishin, can play your libr
 
 ### Actions
 
-- **Set Admin Password** replaces the password of the `admin` account and signs it out of every browser. Run it if you are locked out. Paired apps stay paired. If the account was renamed or deleted, it is created again.
+- **Set Admin Password** replaces the password of the `admin` account and signs it out of every browser. Run it if you are locked out. Downtify restarts if it is running. Paired apps stay paired. If the account was renamed or deleted, it is created again.
 - **Music Folder** changes where music is saved. Downtify restarts and lists only what is in the new location. **Music you already downloaded is not moved.**
 
 ## Limitations

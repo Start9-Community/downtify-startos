@@ -6,5 +6,5 @@ Develop it inside a StartOS packaging workspace created by `start-cli s9pk init-
 which provides the packaging guide and agent context one level up. If you're reading this in a
 bare clone with no workspace, the full guide is at <https://docs.start9.com/packaging>.
 
-- The scripts in `startos/utils.ts` call Downtify's own Python modules. On an upstream bump, check that
-  `open_auth_store`, the `UserStore` methods they use and the `default_password` field still exist.
+- The scripts in `startos/utils.ts` call and edit Downtify's own Python modules. On an upstream bump, check
+  that every place `downtify/auth/users.py` hashes `DEFAULT_PASSWORD` still matches the `sed` pattern.

@@ -4,8 +4,8 @@ import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   builtinMusicPath,
-  closeDefaultLoginScript,
   sharedVolumePath,
+  startCommand,
   uiPort,
 } from './utils'
 
@@ -128,16 +128,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
           }
         : null,
     )
-    .addOneshot('close-default-login', {
-      subcontainer,
-      exec: { command: ['python', '-c', closeDefaultLoginScript] },
-      requires: sharedFolder ? ['music-folder'] : [],
-    })
     .addDaemon('primary', {
       subcontainer,
       exec: {
         // The umask lets services running as another user manage the music on a shared volume.
-        command: ['sh', '-c', 'umask 0000 && exec ./entrypoint.sh'],
+        command: ['sh', '-c', startCommand],
         env: {
           DOWNLOAD_DIR: sharedFolder ?? builtinMusicPath,
           DOWNTIFY_PORT: String(uiPort),
@@ -160,6 +155,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           ),
       },
-      requires: ['close-default-login'],
+      requires: sharedFolder ? ['music-folder'] : [],
     })
 })

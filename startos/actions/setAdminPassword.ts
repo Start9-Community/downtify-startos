@@ -16,7 +16,7 @@ export const setAdminPassword = sdk.Action.withoutInput(
     ),
     warning: (await storeJson.read((s) => s.adminPasswordSet).const(effects))
       ? i18n(
-          'This replaces the admin password and signs the admin out of every browser. Paired apps stay paired.',
+          'This replaces the admin password and signs the admin out of every browser. Downtify restarts if it is running. Paired apps stay paired.',
         )
       : null,
     allowedStatuses: 'any',
@@ -45,6 +45,10 @@ export const setAdminPassword = sdk.Action.withoutInput(
     )
 
     await storeJson.merge(effects, { adminPasswordSet: true })
+    // A running Downtify keeps honoring signed-in sessions from memory.
+    if ((await sdk.getStatus(effects).once())?.started) {
+      await sdk.restart(effects)
+    }
 
     return {
       version: '1',

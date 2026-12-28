@@ -50,7 +50,7 @@ const inputSpec = async ({ effects }: { effects: T.Effects }) => {
               placeholder: defaultSubfolder,
               patterns: [
                 {
-                  regex: '(?!/)(?!(?:.*/)?\\.\\.(?:/.*)?$).+',
+                  regex: '(?!\\s*(?:/|$))(?!(?:.*/)?\\s*\\.\\.\\s*(?:/|$)).+',
                   description: i18n(
                     'Cannot start with a slash or contain a .. folder',
                   ),
@@ -95,7 +95,8 @@ export const musicFolder = sdk.Action.withInput(
       return null
     }
 
-    const { volume: id, subfolder } = input.location.value
+    const { volume: id, subfolder: folder } = input.location.value
+    const subfolder = folder.trim().replace(/\/+$/, '')
     const volume = (await sdk.getSharedVolumes(effects).once()).find(
       (v) => v.id === id,
     )
