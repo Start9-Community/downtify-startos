@@ -18,11 +18,17 @@ username = os.environ['ADMIN_USERNAME']
 password = os.environ['ADMIN_PASSWORD']
 users.DEFAULT_PASSWORD = password
 store = open_auth_store()
-admin = store.users.by_username(username) or store.users.create(username, password, 'admin')
-store.users.set_password(int(admin['id']), password)
-store.end_user_sessions(int(admin['id']))
-store.users.update(int(admin['id']), role='admin')
-store.users.clear_notice()
+with store.db.transaction(lock=True):
+    admin = store.users.by_username(username)
+    if admin is None:
+        store.users.create(username, password, 'admin')
+    else:
+        user_id = int(admin['id'])
+        store.users.set_password(user_id, password)
+        store.end_user_sessions(user_id)
+        if admin['role'] != 'admin':
+            store.users.update(user_id, role='admin')
+    store.users.clear_notice()
 `
 
 // Runs in the Downtify image. Replaces upstream's default password wherever it is still live.
@@ -31,11 +37,15 @@ import secrets
 from downtify.web.app import open_auth_store
 
 store = open_auth_store()
-for user in store.users.list():
-    if user['default_password']:
-        store.users.set_password(int(user['id']), secrets.token_urlsafe(32))
-        store.end_user_sessions(int(user['id']))
-        print('Replaced the default password of', user['username'])
+# Clearing the default flag must commit with session revocation.
+with store.db.transaction(lock=True):
+    defaults = [user for user in store.users.list() if user['default_password']]
+    for user in defaults:
+        user_id = int(user['id'])
+        store.users.set_password(user_id, secrets.token_urlsafe(32))
+        store.end_user_sessions(user_id)
+for user in defaults:
+    print('Replaced the default password of', user['username'])
 `
 
 // Has upstream create its first admin with a random password instead of a published one.

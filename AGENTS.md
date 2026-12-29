@@ -9,3 +9,4 @@ bare clone with no workspace, the full guide is at <https://docs.start9.com/pack
 - The scripts in `startos/utils.ts` call and edit Downtify's own Python modules. On an upstream bump, check
   that every place `downtify/auth/users.py` hashes `DEFAULT_PASSWORD` still matches the `sed` pattern, and
   that it still marks accounts with `default_password`.
+- `AuthStore` and `UserStore` must share one reentrant database transaction for password and session writes.
