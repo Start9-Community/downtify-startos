@@ -2,10 +2,8 @@ name: Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['main']
-    paths-ignore: ['*.md']
   pull_request:
+    types: [opened, synchronize, reopened]
     branches: ['main']
     paths-ignore: ['*.md']
 
@@ -19,10 +17,5 @@ jobs:
   build:
     permissions:
       contents: read
-    # Start9's shared package build: one runner per architecture (arm builds
-    # natively on an arm64 runner), each .s9pk uploaded as a run artifact.
     uses: Start9Labs/start-technologies/.github/workflows/build.yml@master
-    secrets:
-      # Optional. Set it to sign every build with the same key; without it,
-      # each build gets a throwaway key.
-      DEV_KEY: ${{ secrets.DEV_KEY }}
+    # No DEV_KEY — a PR build doesn't publish, so it doesn't need the signing key.

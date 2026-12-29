@@ -2,42 +2,31 @@ import { utils } from '@start9labs/start-sdk'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { dataPath, passwordOpts, setPasswordScript } from '../utils'
+import { adminUsername, setPasswordScript } from '../utils'
 
 export const setAdminPassword = sdk.Action.withoutInput(
   // id
   'set-admin-password',
 
   // metadata
-  async ({ effects }) => {
-    // No warning on first setup: there is no password yet to replace.
-    const passwordSet = await storeJson
-      .read((s) => s.adminPasswordSet)
-      .const(effects)
-    return {
-      name: i18n('Set Admin Password'),
-      description: i18n(
-        'Give the Downtify account named admin a new random password and show it once, creating that account if it was renamed or deleted. Use this on first install, and any time you are locked out.',
-      ),
-      warning: passwordSet
-        ? i18n(
-            'This replaces the admin password and signs the admin out of every browser. Paired apps stay paired.',
-          )
-        : null,
-      // 'any': a critical task can leave desired=running with started=null.
-      // StartOS then shows Task Required (no Stop) and treats the service as
-      // starting, so only-stopped cannot be run. The auth DB is WAL, and
-      // upstream auth-reset is meant to run while the server is up.
-      allowedStatuses: 'any',
-      group: null,
-      visibility: 'enabled',
-    }
-  },
+  async ({ effects }) => ({
+    name: i18n('Set Admin Password'),
+    description: i18n(
+      'Create a new random password for the Downtify account named admin and show it once. If that account was renamed or deleted, it is created again.',
+    ),
+    warning: (await storeJson.read((s) => s.adminPasswordSet).const(effects))
+      ? i18n(
+          'This replaces the admin password and signs the admin out of every browser. Downtify restarts if it is running. Paired apps stay paired.',
+        )
+      : null,
+    allowedStatuses: 'any',
+    group: null,
+    visibility: 'enabled',
+  }),
 
   // the execution function
   async ({ effects }) => {
-    const password = utils.getDefaultString(passwordOpts)
-    let username = 'admin'
+    const password = utils.getDefaultString({ charset: 'a-z,A-Z,0-9', len: 22 })
 
     await sdk.SubContainer.withTemp(
       effects,
@@ -45,27 +34,27 @@ export const setAdminPassword = sdk.Action.withoutInput(
       sdk.Mounts.of().mountVolume({
         volume: sdk.volumes.main,
         subpath: null,
-        mountpoint: dataPath,
+        mountpoint: '/data',
         readonly: false,
       }),
       'set-admin-password',
-      async (sub) => {
-        const res = await sub.execFail(['python', '-c', setPasswordScript], {
-          cwd: '/downtify',
-          env: { DATABASE_DIR: dataPath, DOWNTIFY_NEW_PASSWORD: password },
-        })
-        const out = String(res.stdout).trim().split('\n').pop()
-        if (out) username = out
-      },
+      (sub) =>
+        sub.execFail(['python', '-c', setPasswordScript], {
+          env: { ADMIN_USERNAME: adminUsername, ADMIN_PASSWORD: password },
+        }),
     )
 
     await storeJson.merge(effects, { adminPasswordSet: true })
+    // A running Downtify keeps honoring signed-in sessions from memory.
+    if ((await sdk.getStatus(effects).once())?.started) {
+      await sdk.restart(effects)
+    }
 
     return {
       version: '1',
       title: i18n('Admin Password Set'),
       message: i18n(
-        'Use these credentials to sign in to Downtify. Save the password now: it is not shown again. You can change it later in Downtify under Settings > General.',
+        'Sign in to Downtify with these. Save the password now: it is not shown again. To change it later, open Settings > General in Downtify.',
       ),
       result: {
         type: 'group',
@@ -74,7 +63,7 @@ export const setAdminPassword = sdk.Action.withoutInput(
             type: 'single',
             name: i18n('Username'),
             description: null,
-            value: username,
+            value: adminUsername,
             masked: false,
             copyable: true,
             qr: false,

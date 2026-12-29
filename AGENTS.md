@@ -1,24 +1,12 @@
-# Agent notes for downtify-startos
+# AGENTS.md
 
-This repo is a StartOS 0.4.x package that wraps the upstream Downtify image
-(`ghcr.io/henriquesebastiao/downtify`) without changes. Follow Start9's packaging guide,
-https://docs.start9.com/packaging/, for structure and conventions.
+This is a StartOS service-package repository — it builds a `.s9pk` for StartOS.
 
-## Layout
+Develop it inside a StartOS packaging workspace created by `start-cli s9pk init-workspace`,
+which provides the packaging guide and agent context one level up. If you're reading this in a
+bare clone with no workspace, the full guide is at <https://docs.start9.com/packaging>.
 
-- `startos/manifest/` — package id, image tag, volumes (`main`, `music`, `startos`), descriptions.
-- `startos/main.ts` — the Downtify daemon, its environment and the `/api/health` check.
-- `startos/actions/` — **Set Admin Password** and **Music Folder**.
-- `startos/init/` — seeds the store and creates the first-run tasks.
-- `startos/fileModels/store.json.ts` — the package's own settings, on the `startos` volume, which no
-  subcontainer mounts.
-- `startos/versions/` — ExVer version (`<upstream>:<revision>`), release notes and migrations.
-- `startos/backups.ts` — backs up `main` (minus caches), `music` and `startos`.
-
-## Rules
-
-- Never commit to `main`; work on a branch and open a PR.
-- Every user-facing string goes through `i18n()`.
-- Use `z.looseObject` with `.catch()` on every key in file models; prefer `merge()` over `write()`.
-- Updating Downtify: see [UPDATING.md](UPDATING.md).
-- Before a PR: `npm run check` and `make` must pass.
+- The scripts in `startos/utils.ts` call and edit Downtify's own Python modules. On an upstream bump, check
+  that every place `downtify/auth/users.py` hashes `DEFAULT_PASSWORD` still matches the `sed` pattern, and
+  that it still marks accounts with `default_password`.
+- `AuthStore` and `UserStore` must share one reentrant database transaction for password and session writes.

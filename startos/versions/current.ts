@@ -1,18 +1,21 @@
-import { VersionInfo } from '@start9labs/start-sdk'
+import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.16.1:2',
+  version: '3.16.1:3',
   releaseNotes: {
     en_US:
-      'Clearer descriptions and instructions. The descriptions, actions and messages are now also in Spanish, German, Polish and French. Downtify itself is unchanged (3.16.1).',
+      'First release in the Start9 Community Registry, with Downtify 3.16.1. If the shared volume chosen for music cannot be used, the Music Folder health check now says why. [Full Downtify release notes](https://github.com/henriquesebastiao/downtify/releases/tag/3.16.1)',
     es_ES:
-      'Descripciones e instrucciones más claras. Las descripciones, acciones y mensajes están ahora también en español, alemán, polaco y francés. Downtify en sí no cambia (3.16.1).',
+      'Primera versión en el registro comunitario de Start9, con Downtify 3.16.1. Si no se puede usar el volumen compartido elegido para la música, la comprobación de estado Carpeta de música indica ahora el motivo. [Notas de la versión de Downtify](https://github.com/henriquesebastiao/downtify/releases/tag/3.16.1)',
     de_DE:
-      'Klarere Beschreibungen und Anleitung. Beschreibungen, Aktionen und Meldungen gibt es jetzt auch auf Spanisch, Deutsch, Polnisch und Französisch. Downtify selbst ist unverändert (3.16.1).',
+      'Erste Version in der Community-Registry von Start9, mit Downtify 3.16.1. Kann das für Musik gewählte freigegebene Volume nicht verwendet werden, nennt die Zustandsprüfung „Musikordner“ jetzt den Grund. [Versionshinweise zu Downtify](https://github.com/henriquesebastiao/downtify/releases/tag/3.16.1)',
     pl_PL:
-      'Jaśniejsze opisy i instrukcja. Opisy, akcje i komunikaty są teraz dostępne także po hiszpańsku, niemiecku, polsku i francusku. Sam Downtify pozostaje bez zmian (3.16.1).',
+      'Pierwsze wydanie w społecznościowym rejestrze Start9, z Downtify 3.16.1. Jeśli nie można użyć woluminu współdzielonego wybranego na muzykę, kontrola stanu Folder z muzyką podaje teraz przyczynę. [Informacje o wydaniu Downtify](https://github.com/henriquesebastiao/downtify/releases/tag/3.16.1)',
     fr_FR:
-      'Descriptions et instructions plus claires. Les descriptions, actions et messages existent désormais aussi en espagnol, allemand, polonais et français. Downtify lui-même ne change pas (3.16.1).',
+      'Première version dans le registre communautaire de Start9, avec Downtify 3.16.1. Si le volume partagé choisi pour la musique ne peut pas être utilisé, le contrôle d’état Dossier de musique indique désormais pourquoi. [Notes de version de Downtify](https://github.com/henriquesebastiao/downtify/releases/tag/3.16.1)',
   },
-  migrations: {},
+  migrations: {
+    up: async () => {},
+    down: IMPOSSIBLE,
+  },
 })

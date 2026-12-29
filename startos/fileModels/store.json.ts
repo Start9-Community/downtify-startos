@@ -4,9 +4,8 @@ import { defaultSubfolder } from '../utils'
 
 const music = z
   .looseObject({
-    // Shared volume id, or null for the built-in music volume.
+    // null: the built-in music volume
     volumeId: z.string().min(1).nullable().catch(null),
-    // Folder inside the shared volume that Downtify downloads into.
     subfolder: z.string().min(1).catch(defaultSubfolder),
   })
   // merge mutates what it parses, so the fallback must be a fresh object
